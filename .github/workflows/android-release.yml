@@ -30,12 +30,12 @@ on:
         description: 'Publish a GitHub release with the APKs'
         required: false
         default: 'true'
-  # Also build on pushes to master (a fresh repo indexes workflow_dispatch
+  # Also build on pushes to main (a fresh repo indexes workflow_dispatch
   # registrations slowly; the inputs' defaults make a push run behave the same:
   # revision a, release published).
   push:
     branches:
-      - master
+      - main
 
 permissions:
   contents: write
@@ -157,11 +157,13 @@ jobs:
           cat > dist/notes.md <<EOF
           Mister Download Manager $name for Android — **the first Android build of MDM, with 32-bit support built in**.
 
-          Built from [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (MDM 0.5.2) in this standalone port repository — the upstream desktop app untouched, with an Android port on top (how it works: [android/README.md](https://github.com/eren-coder07/misterdownloadmanager-android/blob/master/android/README.md)). Upstream had no Android support.
+          Built from [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (MDM 0.5.2) in this standalone port repository — the upstream desktop app untouched, with an Android port on top (how it works: [android/README.md](https://github.com/eren-coder07/misterdownloadmanager-android/blob/main/android/README.md)). Upstream had no Android support.
 
           **Install:** on an Android 8.0+ phone or tablet, download \`MDM-$name-android-universal-arm32-arm64.apk\` — it carries both ARM libraries, so it installs on every real device, 32-bit or 64-bit. Per-ABI APKs are there too (\`-arm64\`, \`-arm32\`, \`-x86_64\`) if you want a smaller download. Open the file, allowing installs from that source, or \`adb install -r\` it. Signed with a release key.
 
           **Works:** the download manager — add URLs, batches, queues, scheduler, categories, RSS rules, checksums, the torrent engine (librqbit), debrid provider accounts and settings; the remote control (#141) — pair the phone the app runs on with a desktop MDM over the local network, or pair a second device with this one. Downloads land in the app's own storage (visible to file managers under Android/data), and the app keeps everything offline-local otherwise.
+
+          **Crash fix (0.5.2d):** the app could end by itself a few seconds after opening. Its debug log was kept open on shared storage (\`Android/data/.../files\`); when Android resets that storage, the system ends every process holding a file there, and MDM went with it. The log now lives in the app's private folder only, and the app records information lines instead of one debug line per missing glyph (thousands on the first screen), which also makes the first start lighter. Checked by installing the APK on an Android 14 (x86_64) emulator: it starts, creates its OpenGL ES context and draws its window. I have no ARM phone to test on, so if it still closes on yours, open it again: the launcher shows the crash report and copies it, and sending that report is what lets the next fix target your device.
 
           **If it will not start:** MDM reports the crash itself now. The launcher shows the last crash's report on screen and **copies it to the clipboard** — Copy or Share it, then press Start MDM. The report carries the app's own log (`mdm-debug.log`, the same lines `adb logcat -s MDM` shows), any Java exception (the native library's dlopen failure among them — that one ends the app before its Rust code even starts), and, on Android 11 and later, the system's own exit reason for the process: which signal, an ANR, low memory. A panic writes its message and a backtrace; a native crash writes its signal and fault address.
 
@@ -176,7 +178,7 @@ jobs:
           path: dist/*
 
       - name: Publish the GitHub release
-        # A push to master builds and uploads the artifacts, but publishes no
+        # A push to main builds and uploads the artifacts, but publishes no
         # release: the tag belongs to the dispatch (portRevision) that chose a
         # version, and a push rebuild would only collide with it.
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.createRelease != 'false' }}
