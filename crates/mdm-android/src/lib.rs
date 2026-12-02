@@ -43,7 +43,10 @@ mod android {
     /// the launch that crashed, never one from before.
     fn open_files(app: &AndroidApp) -> Vec<Mutex<File>> {
         let mut files = Vec::new();
-        for dir in [app.external_data_path(), app.internal_data_path()] {
+        // Only the app's private folder: a file held open on shared storage makes Android's
+        // vold kill the whole app whenever that storage is reset or unmounted (seen on an
+        // emulator: the media provider restarted and the app was killed with it).
+        for dir in [app.internal_data_path()] {
             let Some(dir) = dir else { continue };
             match File::create(dir.join("mdm-debug.log")) {
                 Ok(f) => files.push(Mutex::new(f)),
@@ -397,7 +400,7 @@ mod android {
 
         android_logger::init_once(
             android_logger::Config::default()
-                .with_max_level(log::LevelFilter::Debug)
+                .with_max_level(log::LevelFilter::Info)
                 .with_tag("MDM")
                 .format(|buf, record| {
                     let ms = START.get().map(|s| s.elapsed().as_millis()).unwrap_or(0);

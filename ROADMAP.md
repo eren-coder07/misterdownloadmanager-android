@@ -457,6 +457,8 @@ Everything below ships together, in version 0.5.0.
 
 Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
+- ✅ Android port (0.5.2d): the app's log no longer stays open on shared storage, where Android's
+  storage reset could end the whole app, and its start no longer floods the log with debug lines
 - ✅ A link from the browser no longer ends in 403 where a site refuses the browser's
   User-Agent: MDM asks once more as itself ([#372](https://github.com/anefzaoui/misterdownloadmanager/issues/372))
 - ✅ The video button no longer covers a control of the page (a preview's own button): it takes
